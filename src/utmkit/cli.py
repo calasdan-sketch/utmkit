@@ -15,7 +15,15 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # Windows cp1252 consoles choke on non-Latin values
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="utmkit", description="Batch UTM campaign links + QR codes.")
+    ap = argparse.ArgumentParser(
+        prog="utmkit", description="Batch UTM campaign links + QR codes.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="examples:\n"
+               "  utmkit gen https://example.com --source instagram --medium social --campaign launch\n"
+               "  utmkit validate spec.csv\n"
+               "  utmkit batch spec.csv --out-dir out/ --html\n"
+               "  utmkit parse \"https://example.com/?utm_source=IG\"\n"
+               "exit codes: 0 ok, 1 errors found, 2 bad input or usage")
     ap.add_argument("--version", action="version", version=f"utmkit {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

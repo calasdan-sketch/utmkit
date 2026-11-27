@@ -1,12 +1,38 @@
-# utmkit
+<!-- Image URLs are absolute on purpose: GitHub resolves relative paths, PyPI does not. -->
+![utmkit: campaign links, done consistently](https://raw.githubusercontent.com/calasdan-sketch/utmkit/main/docs/brand/utmkit-banner.png)
 
-**Campaign links, done consistently.** Batch-build UTM-tagged URLs from a CSV spec, with deterministic file slugs, validation that catches the mistakes that silently wreck analytics, optional QR codes, and a static index page you can host or print.
+**Batch-build UTM-tagged campaign links from a CSV, with consistent names, validation that catches analytics-wrecking mistakes, optional QR codes and a static index page.**
 
-## Install
+```bash
+pip install utmkit
+```
+
+```text
+$ utmkit validate spec.csv
+WARN  row 2: not_lowercase: utm_source='Instagram' should be lowercase (analytics tools split cases)
+1 finding(s)
+$ utmkit batch spec.csv --out-dir out --fix --html
+INFO  row 2: fixed: utm_source: 'Instagram' -> 'instagram'
+2 link(s) -> out/links.csv
+```
+
+*Real output from a throwaway folder with the two-row `spec.csv` shown under [Batch](#batch).*
+
+- **One spec, many links.** One CSV row per link; stable file names; `out/links.csv` and a printable `out/index.html`.
+- **Catches the quiet mistakes.** `Instagram` vs `instagram`, missing source, duplicate final URLs, off-list values.
+- **Optional QR codes.** PNG or print-ready SVG, same names as the links.
+
+[![CI](https://github.com/calasdan-sketch/utmkit/actions/workflows/ci.yml/badge.svg)](https://github.com/calasdan-sketch/utmkit/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/utmkit)](https://pypi.org/project/utmkit/)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+
+## Quickstart
 
 ```bash
 pip install utmkit            # links, slugs, validation
 pip install 'utmkit[qr]'      # + QR code generation
+utmkit --help                 # examples and exit codes
 ```
 
 ## One link
@@ -75,7 +101,12 @@ utmkit validate spec.csv --rules rules.json      # also on gen and batch
 
 All three keys are optional. A `source` or `medium` outside its list, or a `campaign` that doesn't match the regex, is an **error** (`not_allowed`): the row is skipped in `batch` and the run exits 1. When you give a `medium` list, it replaces the built-in "unusual medium" warning. A missing or malformed rules file (bad JSON, a list that isn't a list of strings, an invalid regex, an unknown key) exits 2 with a message. Use `--fix` together with `--rules` to lowercase values before they are checked.
 
-utmkit builds links; it doesn't track clicks. Pair it with your analytics tool.
+## Limits up front
+
+- utmkit builds links; it doesn't track clicks. Pair it with your analytics tool.
+- It checks the five UTM values and your allow-list. It does not check that the destination page exists.
+- QR PNG needs the `[qr]` extra (Pillow); SVG needs only the `qrcode` package.
+- Without `--fix`, nothing is changed in your values.
 
 ## Design notes
 
@@ -95,4 +126,8 @@ assert slugify("Spring Sale — 20% OFF!") == "spring-sale-20-off"
 
 ## License
 
-MIT-style: use it, ship it, no warranty.
+MIT. Use it, ship it, no warranty. Changes: [CHANGELOG.md](./CHANGELOG.md).
+
+---
+
+Made by Calas Automations (CAL-us). Need help? Call Cara 431-244-9026.
