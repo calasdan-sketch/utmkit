@@ -1,4 +1,5 @@
 """Batch processing: campaign spec CSV -> tracked links, slugs, optional QR + HTML."""
+
 from __future__ import annotations
 
 import csv
@@ -22,15 +23,20 @@ def load_campaigns(path: str) -> List[tuple]:
             raise ValueError("spec CSV needs a 'url' column")
         for i, row in enumerate(reader, start=2):
             norm = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
-            out.append((i, Campaign(
-                url=norm.get("url", ""),
-                source=norm.get("source", ""),
-                medium=norm.get("medium", ""),
-                campaign=norm.get("campaign", ""),
-                term=norm.get("term", ""),
-                content=norm.get("content", ""),
-                name=norm.get("name", ""),
-            )))
+            out.append(
+                (
+                    i,
+                    Campaign(
+                        url=norm.get("url", ""),
+                        source=norm.get("source", ""),
+                        medium=norm.get("medium", ""),
+                        campaign=norm.get("campaign", ""),
+                        term=norm.get("term", ""),
+                        content=norm.get("content", ""),
+                        name=norm.get("name", ""),
+                    ),
+                )
+            )
     return out
 
 
@@ -60,7 +66,7 @@ def run_batch(
         except QrUnavailable as e:
             result.findings.append(Finding("warn", "qr_unavailable", "", str(e)))
     taken: List[str] = []
-    seen: dict = {}                       # final_url -> first row number
+    seen: dict = {}  # final_url -> first row number
     for row_no, campaign in campaigns:
         where = f"row {row_no}"
         if fix:
@@ -69,11 +75,12 @@ def run_batch(
         row_findings = validate_campaign(campaign, where=where, rules=rules)
         result.findings.extend(row_findings)
         if any(f.severity == "error" for f in row_findings):
-            continue                      # reported above; don't build a broken link (or crash on no url)
+            continue  # reported above; don't build a broken link (or crash on no url)
         url = build_url(campaign)
-        if url in seen:                   # same tracked link twice: clicks can't be told apart
-            result.findings.append(Finding("warn", "duplicate_url", where,
-                                           f"same final URL as row {seen[url]}: {url}"))
+        if url in seen:  # same tracked link twice: clicks can't be told apart
+            result.findings.append(
+                Finding("warn", "duplicate_url", where, f"same final URL as row {seen[url]}: {url}")
+            )
         else:
             seen[url] = row_no
         base = slugify(campaign.name or url)
@@ -94,27 +101,31 @@ def run_batch(
     return result
 
 
+def _csv_safe(value: str) -> str:
+    """Stop spreadsheets from running a cell that starts like a formula."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") or value[:1].isspace() else value
+
+
 def write_csv(result: BatchResult, path: str) -> None:
     with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=["slug", "final_url", "qr"])
         writer.writeheader()
         for row in result.rows:
-            writer.writerow({k: row[k] for k in ("slug", "final_url", "qr")})
+            writer.writerow({k: _csv_safe(row[k]) for k in ("slug", "final_url", "qr")})
 
 
 def write_html_index(result: BatchResult, path: str) -> None:
-    lines = ["<!doctype html><meta charset='utf-8'><title>Campaign links</title>",
-             "<table border='1' cellpadding='6'><tr><th>slug</th><th>link</th><th>QR</th></tr>"]
+    lines = [
+        "<!doctype html><meta charset='utf-8'><title>Campaign links</title>",
+        "<table border='1' cellpadding='6'><tr><th>slug</th><th>link</th><th>QR</th></tr>",
+    ]
     for row in result.rows:
-        qr_cell = (f"<img src='{html.escape(row['qr'])}' width='120' alt='QR'>"
-                   if row["qr"] else "")
+        qr_cell = f"<img src='{html.escape(row['qr'])}' width='120' alt='QR'>" if row["qr"] else ""
         link = html.escape(row["final_url"])
         if row["final_url"].lower().startswith(("http://", "https://")):  # no javascript: hrefs
             link = f"<a href='{link}'>{link}</a>"
         lines.append(
-            f"<tr><td>{html.escape(row['slug'])}</td>"
-            f"<td>{link}</td>"
-            f"<td>{qr_cell}</td></tr>"
+            f"<tr><td>{html.escape(row['slug'])}</td><td>{link}</td><td>{qr_cell}</td></tr>"
         )
     lines.append("</table>")
     with open(path, "w", encoding="utf-8") as fh:

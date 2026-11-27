@@ -1,4 +1,5 @@
 """UTM link building, deterministic slugs and campaign validation."""
+
 from __future__ import annotations
 
 import json
@@ -42,8 +43,13 @@ class Finding:
     detail: str
 
 
-_UTM_FIELDS = (("utm_source", "source"), ("utm_medium", "medium"), ("utm_campaign", "campaign"),
-               ("utm_term", "term"), ("utm_content", "content"))
+_UTM_FIELDS = (
+    ("utm_source", "source"),
+    ("utm_medium", "medium"),
+    ("utm_campaign", "campaign"),
+    ("utm_term", "term"),
+    ("utm_content", "content"),
+)
 
 
 def normalize(c: Campaign, where: str = "") -> Tuple[Campaign, List[Finding]]:
@@ -72,11 +78,13 @@ def build_url(campaign: Campaign) -> str:
     if not campaign.url:
         raise ValueError("campaign url is empty")
     parts = urlsplit(campaign.url)
-    kept = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
-            if k.lower() not in UTM_KEYS]
+    kept = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in UTM_KEYS
+    ]
     merged = kept + list(campaign.utm().items()) + list(campaign.extra.items())
-    return urlunsplit((parts.scheme, parts.netloc, parts.path,
-                       urlencode(merged), parts.fragment))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(merged), parts.fragment))
 
 
 def slugify(text: str, fallback: str = "link") -> str:
@@ -114,8 +122,9 @@ def load_rules(path: str) -> dict:
     if unknown:
         raise ValueError(f"unknown rules key(s): {', '.join(sorted(unknown))}")
     for key in ("source", "medium"):
-        if key in rules and not (isinstance(rules[key], list)
-                                 and all(isinstance(v, str) for v in rules[key])):
+        if key in rules and not (
+            isinstance(rules[key], list) and all(isinstance(v, str) for v in rules[key])
+        ):
             raise ValueError(f"rules '{key}' must be a list of strings")
     if "campaign_pattern" in rules:
         if not isinstance(rules["campaign_pattern"], str):
@@ -140,29 +149,72 @@ def validate_campaign(c: Campaign, where: str = "", rules: Optional[dict] = None
         return out
     if not c.source:
         out.append(Finding("error", "no_source", where, "utm_source is required"))
-    for key, value in (("utm_source", c.source), ("utm_medium", c.medium),
-                       ("utm_campaign", c.campaign), ("utm_term", c.term),
-                       ("utm_content", c.content)):
+    for key, value in (
+        ("utm_source", c.source),
+        ("utm_medium", c.medium),
+        ("utm_campaign", c.campaign),
+        ("utm_term", c.term),
+        ("utm_content", c.content),
+    ):
         if value and value != value.lower():
-            out.append(Finding("warn", "not_lowercase", where,
-                               f"{key}={value!r} should be lowercase (analytics tools split cases)"))
+            out.append(
+                Finding(
+                    "warn",
+                    "not_lowercase",
+                    where,
+                    f"{key}={value!r} should be lowercase (analytics tools split cases)",
+                )
+            )
         if " " in value:
-            out.append(Finding("warn", "has_spaces", where,
-                               f"{key}={value!r} has spaces; prefer dashes"))
+            out.append(
+                Finding("warn", "has_spaces", where, f"{key}={value!r} has spaces; prefer dashes")
+            )
     for key, value in (("source", c.source), ("medium", c.medium)):
         if value and key in rules and value not in rules[key]:
-            out.append(Finding("error", "not_allowed", where,
-                               f"utm_{key}={value!r} is not in the rules list {rules[key]}"))
+            out.append(
+                Finding(
+                    "error",
+                    "not_allowed",
+                    where,
+                    f"utm_{key}={value!r} is not in the rules list {rules[key]}",
+                )
+            )
     pattern = rules.get("campaign_pattern")
     if c.campaign and pattern and not re.search(pattern, c.campaign):
-        out.append(Finding("error", "not_allowed", where,
-                           f"utm_campaign={c.campaign!r} does not match {pattern!r}"))
-    if "medium" not in rules and c.medium and c.medium not in (
-            "email", "social", "cpc", "ppc", "affiliate",
-            "organic", "referral", "display", "qr", "print"):
-        out.append(Finding("warn", "unusual_medium", where,
-                           f"utm_medium={c.medium!r} is not a common value "
-                           "(email/social/cpc/...): fine if intentional"))
+        out.append(
+            Finding(
+                "error",
+                "not_allowed",
+                where,
+                f"utm_campaign={c.campaign!r} does not match {pattern!r}",
+            )
+        )
+    if (
+        "medium" not in rules
+        and c.medium
+        and c.medium
+        not in (
+            "email",
+            "social",
+            "cpc",
+            "ppc",
+            "affiliate",
+            "organic",
+            "referral",
+            "display",
+            "qr",
+            "print",
+        )
+    ):
+        out.append(
+            Finding(
+                "warn",
+                "unusual_medium",
+                where,
+                f"utm_medium={c.medium!r} is not a common value "
+                "(email/social/cpc/...): fine if intentional",
+            )
+        )
     if c.url and not c.url.lower().startswith(("http://", "https://")):
         out.append(Finding("warn", "no_scheme", where, f"url {c.url!r} has no http(s) scheme"))
     return out
@@ -178,6 +230,11 @@ def campaign_from_url(url: str) -> Campaign:
     utm = {k.lower(): v for k, v in pairs if k.lower() in UTM_KEYS}
     rest = [(k, v) for k, v in pairs if k.lower() not in UTM_KEYS]
     base = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(rest), parts.fragment))
-    return Campaign(url=base, source=utm.get("utm_source", ""), medium=utm.get("utm_medium", ""),
-                    campaign=utm.get("utm_campaign", ""), term=utm.get("utm_term", ""),
-                    content=utm.get("utm_content", ""))
+    return Campaign(
+        url=base,
+        source=utm.get("utm_source", ""),
+        medium=utm.get("utm_medium", ""),
+        campaign=utm.get("utm_campaign", ""),
+        term=utm.get("utm_term", ""),
+        content=utm.get("utm_content", ""),
+    )

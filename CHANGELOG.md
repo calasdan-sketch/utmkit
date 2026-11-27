@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 - 2026-11-27
+
+- `batch --qr` without the `qrcode` package now exits 1 with a clear message instead of a warning and exit 0.
+- Index page and `links.csv` hardened: HTML escaping covered by tests (slug, link, QR name, quotes, obfuscated `javascript:`/`data:` schemes never linked); spreadsheet formula cells in `links.csv` are neutralised with a leading `'`.
+
 ## 0.1.1 - 2026-11-27
 
 - `python -m utmkit` now works.

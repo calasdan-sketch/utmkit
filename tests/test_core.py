@@ -1,13 +1,17 @@
 """URL building, slug and validation tests."""
+
 import pytest
 
 from utmkit.core import Campaign, build_url, slugify, unique_slug, validate_campaign
 
 
 def test_build_url_appends_utm():
-    url = build_url(Campaign("https://ex.com/landing", source="instagram", medium="social",
-                             campaign="launch26"))
-    assert url == "https://ex.com/landing?utm_source=instagram&utm_medium=social&utm_campaign=launch26"
+    url = build_url(
+        Campaign("https://ex.com/landing", source="instagram", medium="social", campaign="launch26")
+    )
+    assert (
+        url == "https://ex.com/landing?utm_source=instagram&utm_medium=social&utm_campaign=launch26"
+    )
 
 
 def test_build_url_preserves_existing_query():
@@ -56,8 +60,9 @@ def test_validate_required_source():
 
 
 def test_validate_case_and_spaces_warn():
-    findings = validate_campaign(Campaign("https://x.com", source="Instagram", medium="email",
-                                          campaign="Spring Sale"))
+    findings = validate_campaign(
+        Campaign("https://x.com", source="Instagram", medium="email", campaign="Spring Sale")
+    )
     codes = [f.code for f in findings]
     assert "not_lowercase" in codes and "has_spaces" in codes
 
@@ -80,7 +85,10 @@ def test_non_standard_utm_params_survive():
 
 def test_normalize_fixes_case_space_and_reports_changes():
     from utmkit.core import normalize
-    c, findings = normalize(Campaign("https://x.com", source=" Instagram Ads ", medium="social"), where="gen")
+
+    c, findings = normalize(
+        Campaign("https://x.com", source=" Instagram Ads ", medium="social"), where="gen"
+    )
     assert c.source == "instagram-ads" and c.medium == "social"
     assert len(findings) == 1 and findings[0].severity == "info" and findings[0].code == "fixed"
     assert "Instagram Ads" in findings[0].detail and "instagram-ads" in findings[0].detail
@@ -92,4 +100,4 @@ def test_validate_with_rules():
     f = validate_campaign(Campaign("https://x.com", source="fb", medium="teleport"), rules=rules)
     codes = [(x.severity, x.code) for x in f]
     assert codes.count(("error", "not_allowed")) == 2
-    assert ("warn", "unusual_medium") not in codes      # the allow-list replaces the generic list
+    assert ("warn", "unusual_medium") not in codes  # the allow-list replaces the generic list

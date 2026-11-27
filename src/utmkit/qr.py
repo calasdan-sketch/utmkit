@@ -3,6 +3,7 @@
 The core kit never depends on ``qrcode``; QR is enabled when it's installed
 (``pip install utmkit[qr]``) or when a custom backend is injected.
 """
+
 from __future__ import annotations
 
 from typing import Callable, Optional
@@ -22,11 +23,12 @@ def default_backend() -> Optional[Backend]:
         return None
 
     def render(data: str, out_path: str) -> None:
-        if out_path.lower().endswith(".svg"):    # vector, print-ready; needs no Pillow
+        if out_path.lower().endswith(".svg"):  # vector, print-ready; needs no Pillow
             from qrcode.image.svg import SvgPathImage  # type: ignore
+
             img = qrcode.make(data, image_factory=SvgPathImage)
         else:
-            img = qrcode.make(data)               # PNG via Pillow (the [qr] extra)
+            img = qrcode.make(data)  # PNG via Pillow (the [qr] extra)
         img.save(out_path)
 
     return render
@@ -36,7 +38,6 @@ def get_backend(injected: Optional[Backend] = None) -> Backend:
     backend = injected or default_backend()
     if backend is None:
         raise QrUnavailable(
-            "QR support needs the 'qrcode' package: pip install 'utmkit[qr]' "
-            "(or omit --qr)"
+            "QR support needs the 'qrcode' package: pip install 'utmkit[qr]' (or omit --qr)"
         )
     return backend
