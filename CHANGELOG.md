@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-11-27
+
+- `python -m utmkit` now works.
+
 ## 0.1.0 - 2026-11-08
 
 First release on PyPI.
